@@ -1,0 +1,10 @@
+venv/
+.venv/
+__pycache__/
+*.pyc
+.env
+.streamlit/secrets.toml
+
+dataset/
+models/processed_data.pkl
+models/random_forest_multi.pkl
