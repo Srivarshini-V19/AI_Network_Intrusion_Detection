@@ -4,6 +4,11 @@ import joblib
 import streamlit as st
 import plotly.graph_objects as go
 import pandas as pd
+from datetime import datetime
+from src.live_monitor import (
+    capture_live_traffic,
+    detect_suspicious_activity
+)
 
 # =====================================================
 # PAGE CONFIG
@@ -204,7 +209,8 @@ page = st.sidebar.radio(
         "Threat Intelligence",
         "Explainable AI",
         "False Positive Control",
-        "Detection Simulator"
+        "Detection Simulator",
+        "Live Network Monitoring"
     ]
 )
 
@@ -2219,6 +2225,213 @@ elif page == "Detection Simulator":
             "Research prototype | Offline UNSW-NB15 test dataset | "
             "Not connected to live defence networks."
         )
+
+# =====================================================
+# LIVE NETWORK MONITORING
+# =====================================================
+
+elif page == "Live Network Monitoring":
+
+    st.header("LIVE NETWORK MONITORING")
+
+    st.caption(
+        "PASSIVE PACKET CAPTURE | NETWORK FLOW ANALYSIS | "
+        "RULE-BASED SECURITY ALERTS"
+    )
+
+    st.warning(
+        "This module monitors traffic involving this computer only. "
+        "Use it only on devices and networks you are authorized to monitor. "
+        "Alerts are heuristic indicators, not confirmed attacks. "
+        "This module does not use the offline AI model for live predictions."
+    )
+
+    st.divider()
+
+    st.subheader("MONITORING CONFIGURATION")
+
+    col1, col2 = st.columns(2)
+
+    with col1:
+        capture_duration = st.selectbox(
+            "CAPTURE DURATION",
+            [10, 15, 30, 60],
+            index=1,
+            format_func=lambda seconds: f"{seconds} seconds"
+        )
+
+    with col2:
+        st.metric("MONITORING MODE", "PASSIVE")
+
+    st.divider()
+
+    if st.button(
+        "START LIVE MONITORING",
+        type="primary",
+        use_container_width=True
+    ):
+
+        try:
+
+            with st.spinner(
+                f"Capturing your computer's network traffic for "
+                f"{capture_duration} seconds..."
+            ):
+
+                result = capture_live_traffic(
+                    duration=capture_duration
+                )
+
+                alerts = detect_suspicious_activity(
+                    result["flows"]
+                )
+
+            st.session_state.live_monitor_result = result
+            st.session_state.live_monitor_alerts = alerts
+
+            st.success("NETWORK CAPTURE COMPLETED")
+
+        except Exception as error:
+
+            st.error(
+                f"Network capture failed: {error}"
+            )
+
+            st.info(
+                "Check that Npcap is running and that the application "
+                "has the required packet-capture permissions."
+            )
+
+    if "live_monitor_result" in st.session_state:
+
+        result = st.session_state.live_monitor_result
+        alerts = st.session_state.live_monitor_alerts
+
+        flows = result["flows"]
+
+        st.divider()
+
+        st.subheader("LIVE CAPTURE SUMMARY")
+
+        col1, col2, col3, col4 = st.columns(4)
+
+        col1.metric(
+            "PACKETS CAPTURED",
+            f"{result['total_packets']:,}"
+        )
+
+        col2.metric(
+            "UNIQUE FLOWS",
+            len(flows)
+        )
+
+        col3.metric(
+            "SECURITY ALERTS",
+            len(alerts)
+        )
+
+        col4.metric(
+            "CAPTURE DURATION",
+            f"{result['duration']} sec"
+        )
+
+        st.caption(
+            f"Local IP address: {result['local_ip']}"
+        )
+
+        st.divider()
+
+        # NETWORK FLOW TABLE
+
+        st.subheader("NETWORK FLOW ANALYSIS")
+
+        if flows:
+
+            flow_records = []
+
+            for key, data in flows.items():
+
+                source, destination, protocol = key
+
+                flow_records.append({
+                    "Source IP": source,
+                    "Destination IP": destination,
+                    "Protocol": protocol,
+                    "Packets": data["packets"],
+                    "Bytes": data["bytes"],
+                    "First Seen": datetime.fromtimestamp(
+                        data["first_seen"]
+                    ).strftime("%H:%M:%S"),
+                    "Last Seen": datetime.fromtimestamp(
+                        data["last_seen"]
+                    ).strftime("%H:%M:%S")
+                })
+
+            flow_df = pd.DataFrame(flow_records)
+
+            flow_df = flow_df.sort_values(
+                "Packets",
+                ascending=False
+            )
+
+            st.dataframe(
+                flow_df,
+                use_container_width=True,
+                hide_index=True
+            )
+
+            st.subheader("PROTOCOL DISTRIBUTION")
+
+            protocol_summary = (
+                flow_df.groupby("Protocol")["Packets"]
+                .sum()
+                .reset_index()
+            )
+
+            st.bar_chart(
+                protocol_summary.set_index("Protocol")
+            )
+
+        else:
+
+            st.info(
+                "No IPv4 traffic was captured during this session."
+            )
+
+        st.divider()
+
+        # SECURITY ALERTS
+
+        st.subheader("SECURITY ALERT CENTER")
+
+        if alerts:
+
+            alert_df = pd.DataFrame(alerts)
+
+            st.warning(
+                f"{len(alerts)} rule-based alert(s) triggered. "
+                "Investigate before treating them as security incidents."
+            )
+
+            st.dataframe(
+                alert_df,
+                use_container_width=True,
+                hide_index=True
+            )
+
+        else:
+
+            st.success(
+                "No rule-based alerts triggered during this capture."
+            )
+
+        st.divider()
+
+        st.caption(
+            "LIVE TELEMETRY PROTOTYPE | PASSIVE CAPTURE | "
+            "RULE-BASED ALERTS | NOT LIVE AI CLASSIFICATION"
+        )
+
 
 # =====================================================
 # FOOTER

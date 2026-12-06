@@ -1,24 +1,31 @@
 # AI-Based Network Intrusion Detection System
 
-An Explainable AI-powered Network Intrusion Detection System (NIDS) that uses Machine Learning to classify network traffic as normal or potentially malicious.
+An Explainable AI-powered Network Intrusion Detection System (NIDS) that combines Machine Learning-based network traffic classification with passive live network traffic monitoring.
 
-The project focuses on network attack detection, false-positive reduction, model evaluation, and explainable threat analysis using the UNSW-NB15 dataset.
+The project focuses on identifying potentially malicious network activity, reducing false positives, analysing attack categories, and presenting security insights through an interactive Streamlit dashboard.
 
 ## Project Overview
 
-This project explores how Machine Learning can support network security by identifying suspicious network traffic.
+This project explores how Machine Learning and network traffic analysis can support cybersecurity.
 
-It includes:
+It contains two complementary modules:
+
+1. **Offline AI Detection:** Uses trained Machine Learning models and the UNSW-NB15 benchmark dataset to classify normal and malicious network traffic.
+2. **Live Network Monitoring:** Captures IPv4 traffic involving the local computer, aggregates network flows, and generates heuristic security alerts.
+
+## Key Features
+
 - Binary classification: Normal vs Attack
-- Multi-class attack classification
-- Random Forest and Decision Tree models
-- Threshold-based false-positive control
+- Multi-class network attack classification
+- Decision Tree and Random Forest models
+- Threshold-based false-positive reduction
 - Explainable AI using feature importance
-- Interactive Streamlit dashboard
-- Dataset-based network detection simulator
-- Threat intelligence and traffic analysis
-
-**Note:** This is an offline research and portfolio prototype. It does not currently capture or monitor live network traffic.
+- Interactive Streamlit security dashboard
+- Dataset-based detection simulator
+- Passive live network packet capture
+- Network flow analysis and protocol distribution
+- Rule-based security alert generation
+- Threat intelligence and simulated threat visualization
 
 ## Technologies Used
 
@@ -27,18 +34,15 @@ It includes:
 - NumPy
 - Scikit-learn
 - Streamlit
+- Scapy
 - Plotly
 - Matplotlib
 - Joblib
+- Npcap (Windows packet capture support)
 
 ## Dataset
 
-This project uses the **UNSW-NB15 dataset**, a network intrusion detection dataset containing normal and malicious network traffic.
-
-Dataset files used:
-
-- `UNSW_NB15_training-set.csv`
-- `UNSW_NB15_testing-set.csv`
+This project uses the **UNSW-NB15 dataset**, which contains normal and malicious network traffic.
 
 Dataset dimensions:
 
@@ -48,26 +52,28 @@ Dataset dimensions:
 | Testing | 82,332 |
 | Features after preprocessing | 194 |
 
-Obtain the dataset from its official UNSW-NB15 source and place the CSV files inside the `dataset/` directory.
+Place the required dataset CSV files inside the `dataset/` directory.
+
+Obtain the dataset from its official UNSW-NB15 source.
 
 ## Machine Learning Models
 
-The project experiments with four models:
+Four Machine Learning models are implemented:
 
 1. Decision Tree – Binary Classification
 2. Random Forest – Binary Classification
 3. Decision Tree – Multi-class Classification
 4. Random Forest – Multi-class Classification
 
-The binary classification task identifies whether network traffic is normal or an attack. Multi-class classification explores different attack categories.
+Binary classification identifies normal and attack traffic. Multi-class classification explores different network attack categories.
 
 ## False-Positive Reduction
 
-A threshold-tuning experiment was performed on the Random Forest binary classifier.
+Threshold tuning was performed on the Random Forest binary classifier.
 
-The threshold was selected using a validation split and then evaluated on the official test set.
+The threshold was selected using a validation split and evaluated on the test set.
 
-| Metric | Default threshold (0.50) | Adjusted threshold (0.83) |
+| Metric | Threshold 0.50 | Threshold 0.83 |
 |---|---:|---:|
 | Accuracy | 88.76% | 92.58% |
 | Precision | 84.17% | 97.37% |
@@ -75,15 +81,15 @@ The threshold was selected using a validation split and then evaluated on the of
 | F1-score | 90.57% | 92.95% |
 | False Positive Rate | 22.59% | 2.94% |
 
-The adjusted threshold reduced the false-positive rate substantially. However, it also reduced recall, meaning more actual attacks were missed.
+The adjusted threshold reduced the false-positive rate substantially. However, recall also decreased, meaning more actual attacks were missed.
 
-These results demonstrate the trade-off between false alarms and missed attacks. The adjusted threshold should not be considered universally better for every security environment.
+This demonstrates the trade-off between false alarms and missed attacks.
 
 ## Explainable AI
 
-The project uses feature importance from the trained Random Forest model to identify features that contribute most to its predictions.
+The project uses global feature importance from the trained Random Forest model to identify features that contribute to its predictions.
 
-Some of the highest-ranked features include:
+Some important features include:
 
 - `sttl`
 - `ct_state_ttl`
@@ -95,21 +101,52 @@ Some of the highest-ranked features include:
 - `dmean`
 - `ct_srv_dst`
 
-These are global model feature-importance scores. They do not establish causation or explain every individual prediction.
+These scores represent global model feature importance. They do not establish causation or explain every individual prediction.
 
 ## Interactive Dashboard
 
-The Streamlit dashboard includes:
+The Streamlit dashboard contains seven pages:
 
-- Command Center
-- Model Analytics
-- Threat Intelligence
-- Explainable AI
-- False Positive Control
-- Detection Simulator
-- Simulated Threat Radar
+1. **Command Center** – Main security dashboard.
+2. **Model Analytics** – Model performance and evaluation.
+3. **Threat Intelligence** – Threat-related analysis and visualization.
+4. **Explainable AI** – Global model feature importance.
+5. **False Positive Control** – Threshold and false-positive analysis.
+6. **Detection Simulator** – Offline dataset-based model inference.
+7. **Live Network Monitoring** – Passive packet capture, flow analysis, and heuristic alerts.
 
-The Threat Radar uses simulated indicators for visualization. It does not represent real-time packets or live threats.
+The Threat Radar uses simulated indicators for visualization and does not represent actual real-time threat intelligence.
+
+## Live Network Monitoring
+
+The live monitoring module uses Scapy and Npcap to passively capture IPv4 network traffic involving the local computer.
+
+### Features
+
+- Captures local computer network traffic for a selected duration.
+- Counts captured packets.
+- Groups packets into directed network flows.
+- Displays source and destination IP addresses.
+- Identifies TCP, UDP, and other IP traffic.
+- Calculates packet and byte counts.
+- Displays protocol distribution.
+- Generates heuristic security alerts.
+
+### Rule-Based Detection
+
+The current prototype uses three initial detection rules:
+
+- High packet count in a single flow.
+- High data transfer in a single flow.
+- Unusually high number of destinations from one source.
+
+These thresholds are initial demonstration heuristics and are not calibrated production security rules.
+
+**Important:** Live Network Monitoring is a separate telemetry and rule-based detection module. It does not currently send live traffic through the trained Machine Learning model.
+
+Alerts are indicators requiring investigation, not confirmed attacks. No alerts does not guarantee that a network is safe.
+
+The module is intended for monitoring devices and networks that the user owns or is authorized to monitor.
 
 ## Project Structure
 
@@ -117,17 +154,8 @@ The Threat Radar uses simulated indicators for visualization. It does not repres
 AI_Network_Intrusion_Detection/
 │
 ├── dataset/
-│   ├── UNSW_NB15_training-set.csv
-│   └── UNSW_NB15_testing-set.csv
-│
 ├── models/
-│   ├── decision_tree_binary.pkl
-│   ├── decision_tree_multi.pkl
-│   ├── random_forest_binary.pkl
-│   ├── random_forest_binary_threshold.pkl
-│   ├── random_forest_multi.pkl
-│   ├── preprocessor.pkl
-│   └── processed_data.pkl
+├── results/
 │
 ├── src/
 │   ├── analyze_dataset.py
@@ -135,9 +163,9 @@ AI_Network_Intrusion_Detection/
 │   ├── inspect_dataset.py
 │   ├── preprocess.py
 │   ├── reduce_false_positives.py
-│   └── train_models.py
+│   ├── train_models.py
+│   └── live_monitor.py
 │
-├── results/
 ├── .streamlit/
 ├── app.py
 ├── README.md
@@ -150,7 +178,7 @@ AI_Network_Intrusion_Detection/
 ### 1. Clone the repository
 
 ```bash
-git clone YOUR_GITHUB_REPOSITORY_URL
+git clone https://github.com/Srivarshini-V19/AI_Network_Intrusion_Detection.git
 ```
 
 ### 2. Navigate to the project folder
@@ -179,7 +207,13 @@ Windows PowerShell:
 pip install -r requirements.txt
 ```
 
-### 6. Run the dashboard
+### 6. Windows packet capture setup
+
+Install Npcap on Windows to enable live packet capture.
+
+Ensure the Npcap service is running and the application has the required packet-capture permissions.
+
+### 7. Run the dashboard
 
 ```bash
 python -m streamlit run app.py
@@ -187,9 +221,9 @@ python -m streamlit run app.py
 
 The dashboard will open in your browser.
 
-## Reproducing the Experiments
+## Reproducing the Machine Learning Experiments
 
-Run these commands from the project root after placing the dataset files in the `dataset/` folder:
+After placing the dataset files in the `dataset/` directory, run the following commands from the project root:
 
 ```bash
 python src/preprocess.py
@@ -206,15 +240,25 @@ python -m streamlit run app.py
 
 ## Limitations
 
-- Uses the UNSW-NB15 benchmark dataset rather than live network traffic.
-- Detection performance depends on the dataset and its distribution.
-- Threshold adjustment involves a trade-off between false positives and missed attacks.
+- Machine Learning predictions are based on the UNSW-NB15 benchmark dataset.
+- Live monitoring uses separate heuristic rules, not the trained AI model.
+- Live capture currently focuses on IPv4 traffic involving the local computer.
+- Flow aggregation does not yet provide complete bidirectional session analysis.
+- Rule thresholds require further validation against representative network traffic.
+- Threshold tuning involves a trade-off between false positives and missed attacks.
 - Rare attack categories have limited training examples.
-- Feature importance provides global model insights, not causal explanations.
+- Feature importance provides global insights, not causal explanations.
 
 ## Future Improvements
 
-- Live network packet capture and analysis
-- SHAP-based prediction explanations
-- Real-time alert generation
-- Integration with threat intelligence feeds
+- Integrate validated live traffic feature extraction with the trained ML model.
+- Add SHAP-based individual prediction explanations.
+- Improve bidirectional network flow analysis.
+- Develop adaptive anomaly detection.
+- Improve alert prioritization and severity scoring.
+- Integrate verified threat intelligence feeds.
+- Evaluate performance on additional network datasets.
+
+## Project Objective
+
+To explore how Artificial Intelligence, Machine Learning, and network traffic analysis can contribute to identifying suspicious network activity and supporting cybersecurity monitoring.
